@@ -124,6 +124,29 @@ export const CHARACTERS = [
 ];
 export const characterById = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
 
+function resolveCharacter(idOrConfig) {
+  if (idOrConfig && typeof idOrConfig === 'object' && idOrConfig.isPhoto) {
+    return {
+      id: 'photo',
+      isPhoto: true,
+      name: 'Моё фото',
+      mx: 0.5,
+      my: 0.72,
+      scale: 1,
+      lips: '#c95c6c',
+      skin: '#e8bfa0',
+      mw: 1,
+      lip: 1,
+      pitch: 1.35,
+      male: false,
+      photoUrl: null,
+      loadUrl: null,
+      ...idOrConfig,
+    };
+  }
+  return characterById(idOrConfig);
+}
+
 const path = (d, fill, extra = {}) => svg('path', { d, fill, ...extra });
 const line = (d, stroke, width) => svg('path', { d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round' });
 
@@ -198,23 +221,24 @@ function lipContour(w, top, bottom, corner, round, notch) {
 export function createMouth(characterId) {
   const CX = 120;
   const CY = 174;
-  const clipId = `mouth-clip-${++clipCounter}`;
+  const uid = ++clipCounter;
+  const clipId = `mouth-clip-${uid}`;
+  const patchGradId = `mouth-patch-${uid}`;
   const el = svg('svg', { viewBox: '20 44 200 208', class: 'face', role: 'img' });
 
-  let who = characterById(characterId);
+  let who = resolveCharacter(characterId);
   let parts = null; // подвижные части лица
+  let currentImg = null;
   let lastShape = SHAPES.rest;
 
   // Рисует лицо персонажа заново.
   function build() {
-    const decor = DECOR[who.id](who);
     const clipShape = svg('path');
     const clip = svg('clipPath', { id: clipId });
     clip.append(clipShape);
     const defs = svg('defs');
     defs.append(clip);
 
-    const head = svg('ellipse', { cx: CX, cy: 122, rx: 80, ry: 96, fill: who.skin });
     const outer = svg('path', { fill: who.lips });
     const inner = svg('path', { fill: '#4a1524' });
     const inside = svg('g', { 'clip-path': `url(#${clipId})` });
@@ -225,25 +249,64 @@ export function createMouth(characterId) {
     const bite = svg('rect', { fill: '#ffffff', rx: 2 });
     const mouth = svg('g');
     mouth.append(outer, inner, inside, bite);
-    const leftCheek = svg('circle', { cx: 68, cy: 152, r: 12, fill: who.cheek, opacity: 0.55 });
-    const rightCheek = svg('circle', { cx: 172, cy: 152, r: 12, fill: who.cheek, opacity: 0.55 });
 
     el.setAttribute('aria-label', `Диктор: ${who.name}`);
-    el.replaceChildren(
-      defs,
-      ...(decor.back || []),
-      head,
-      ...(decor.front || []),
-      svg('circle', { cx: 88, cy: 116, r: 7, fill: who.eye }),
-      svg('circle', { cx: 152, cy: 116, r: 7, fill: who.eye }),
-      leftCheek,
-      rightCheek,
-      line('M114 142 Q120 149 126 142', 'rgba(120,70,40,0.35)', 3),
-      mouth,
-      ...(decor.moustache ? [decor.moustache] : []),
-      ...(decor.top || []),
-    );
-    parts = { head, mouth, leftCheek, rightCheek, clipShape, outer, inner, tongue, teethTop, teethBottom, bite, moustache: decor.moustache || null };
+
+    if (who.isPhoto) {
+      el.setAttribute('viewBox', '0 0 200 200');
+      const grad = svg('radialGradient', { id: patchGradId, cx: '50%', cy: '50%', r: '50%' });
+      const stops = [
+        ['0%', '1'],
+        ['58%', '0.95'],
+        ['82%', '0.45'],
+        ['100%', '0'],
+      ].map(([offset, op]) => svg('stop', { offset, 'stop-color': who.skin, 'stop-opacity': op }));
+      grad.append(...stops);
+      defs.append(grad);
+
+      const img = svg('image', { x: 0, y: 0, width: 200, height: 200, preserveAspectRatio: 'xMidYMid slice' });
+      currentImg = img;
+      if (who.photoUrl) {
+        img.setAttribute('href', who.photoUrl);
+      } else if (typeof who.loadUrl === 'function') {
+        who.loadUrl().then((url) => {
+          if (url && currentImg === img) img.setAttribute('href', url);
+        }).catch(() => {});
+      }
+
+      const patch = svg('ellipse', { fill: `url(#${patchGradId})` });
+      el.replaceChildren(defs, img, patch, mouth);
+      parts = {
+        patch, patchStops: stops, mouth, clipShape, outer, inner, tongue, teethTop, teethBottom, bite,
+        head: null, leftCheek: null, rightCheek: null, moustache: null,
+      };
+    } else {
+      currentImg = null;
+      el.setAttribute('viewBox', '20 44 200 208');
+      const decor = DECOR[who.id](who);
+      const head = svg('ellipse', { cx: CX, cy: 122, rx: 80, ry: 96, fill: who.skin });
+      const leftCheek = svg('circle', { cx: 68, cy: 152, r: 12, fill: who.cheek, opacity: 0.55 });
+      const rightCheek = svg('circle', { cx: 172, cy: 152, r: 12, fill: who.cheek, opacity: 0.55 });
+
+      el.replaceChildren(
+        defs,
+        ...(decor.back || []),
+        head,
+        ...(decor.front || []),
+        svg('circle', { cx: 88, cy: 116, r: 7, fill: who.eye }),
+        svg('circle', { cx: 152, cy: 116, r: 7, fill: who.eye }),
+        leftCheek,
+        rightCheek,
+        line('M114 142 Q120 149 126 142', 'rgba(120,70,40,0.35)', 3),
+        mouth,
+        ...(decor.moustache ? [decor.moustache] : []),
+        ...(decor.top || []),
+      );
+      parts = {
+        head, mouth, leftCheek, rightCheek, clipShape, outer, inner, tongue, teethTop, teethBottom, bite,
+        moustache: decor.moustache || null, patch: null, patchStops: null,
+      };
+    }
     draw(lastShape);
   }
 
@@ -256,18 +319,30 @@ export function createMouth(characterId) {
     const lip = s.lip * who.lip;
     const h = Math.max(s.h, 0.8);
     // Рот открывается в основном вниз: опускается челюсть, верхняя губа почти на месте.
-    const cy = CY + s.h * 0.4;
-    set(parts.head, { cy: 122 + s.h * 0.25, ry: 96 + s.h * 0.25 });
     const corner = -s.lift * h;
     const opening = lipContour(w, -h, h, corner, s.round, s.purse * h * 0.48);
-    parts.mouth.setAttribute('transform', `translate(${CX} ${cy})`);
+
+    if (who.isPhoto) {
+      const cx = who.mx * 200;
+      const baseCy = who.my * 200;
+      const sc = who.scale;
+      const cy = baseCy + s.h * 0.4 * sc;
+      parts.mouth.setAttribute('transform', `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${sc.toFixed(3)})`);
+      set(parts.patch, { cx, cy: baseCy + s.h * 0.25 * sc, rx: 42 * sc, ry: (19 + s.h * 0.55) * sc });
+    } else {
+      const cy = CY + s.h * 0.4;
+      set(parts.head, { cy: 122 + s.h * 0.25, ry: 96 + s.h * 0.25 });
+      parts.mouth.setAttribute('transform', `translate(${CX} ${cy})`);
+      const cheekY = 152 - 2.3 * s.lift + 1.5 * s.purse;
+      set(parts.leftCheek, { cy: cheekY });
+      set(parts.rightCheek, { cy: cheekY });
+      if (parts.moustache) parts.moustache.setAttribute('transform', `translate(0 ${(-s.h * 0.5).toFixed(2)})`);
+    }
+
     parts.inner.setAttribute('d', opening);
     parts.clipShape.setAttribute('d', opening);
     const outerWidth = w + lip * (0.65 - 0.30 * s.purse);
     parts.outer.setAttribute('d', lipContour(outerWidth, -h - lip, h + lip, corner, s.round, lip * (0.18 + 0.30 * s.purse)));
-    const cheekY = 152 - 2.3 * s.lift + 1.5 * s.purse;
-    set(parts.leftCheek, { cy: cheekY });
-    set(parts.rightCheek, { cy: cheekY });
     set(parts.tongue, { cy: s.h * (0.6 - 0.9 * s.tgUp), rx: w * 0.62, ry: s.h * 0.55 * s.tg });
     // Зубы образуют две дуги внутри просвета. Расстояние между ними особенно заметно на Э.
     const arch = -corner * 0.65;
@@ -278,7 +353,6 @@ export function createMouth(characterId) {
     set(parts.teethTop, { opacity: Math.min(1, s.tt * 8) });
     set(parts.teethBottom, { opacity: Math.min(1, s.tb * 8) });
     set(parts.bite, { x: -w * 0.75, y: -s.h, width: 1.5 * w, height: 2 * s.h + 3, opacity: s.bite });
-    if (parts.moustache) parts.moustache.setAttribute('transform', `translate(0 ${(-s.h * 0.5).toFixed(2)})`);
   }
 
   // Форма рта в момент времени t: плавный переход между соседними ключевыми кадрами.
@@ -348,12 +422,23 @@ export function createMouth(characterId) {
 
   // Меняет диктора (между показами).
   function setCharacter(id) {
-    const next = characterById(id);
-    if (next === who) return;
+    const next = resolveCharacter(id);
+    if (!next.isPhoto && !who.isPhoto && next === who) return;
     who = next;
     build();
   }
 
+  // Плавная подстройка позиции, размера и оттенков рта на фото без перерисовки картинки.
+  function setPhotoPose(patch) {
+    if (!who.isPhoto || !patch) return;
+    Object.assign(who, patch);
+    if (patch.lips && parts.outer) parts.outer.setAttribute('fill', who.lips);
+    if (patch.skin && parts.patchStops) {
+      parts.patchStops.forEach((st) => st.setAttribute('stop-color', who.skin));
+    }
+    draw(lastShape);
+  }
+
   build();
-  return { el, play, stop, setCharacter, character: () => who, show: (code) => draw(SHAPES[code] || SHAPES.rest) };
+  return { el, play, stop, setCharacter, setPhotoPose, character: () => who, show: (code) => draw(SHAPES[code] || SHAPES.rest) };
 }

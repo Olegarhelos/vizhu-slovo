@@ -6,6 +6,7 @@ import { getVideo } from './media.js';
 import { getState, currentProfile } from './store.js';
 import { sayWithMouth, stopSpeech } from './speech.js';
 import { paceFor } from './pace.js';
+import { PHOTO_ID, photoCharacterFor } from './photo.js';
 
 const STRETCH = { sound: 2.2, syllable: 1.3 };
 export const MIX = 'mix'; // режим «все по очереди»
@@ -35,7 +36,11 @@ export function createStimulus() {
   function useSpeaker(n = 0) {
     const profile = currentProfile();
     const chosen = (profile && profile.speaker) || CHARACTERS[0].id;
-    mouth.setCharacter(chosen === MIX ? order[n % order.length] : chosen);
+    if (chosen === PHOTO_ID) {
+      mouth.setCharacter(photoCharacterFor(profile) || CHARACTERS[0].id);
+    } else {
+      mouth.setCharacter(chosen === MIX ? order[n % order.length] : chosen);
+    }
     nameTag.textContent = mouth.character().name;
   }
 

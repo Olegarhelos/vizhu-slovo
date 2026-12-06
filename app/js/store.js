@@ -1,5 +1,6 @@
 // Хранение данных на устройстве: ученики, настройки, успехи.
 // Всё лежит в localStorage браузера и никуда не отправляется.
+import { deletePhoto } from './media.js';
 
 const KEY = 'vizhu-slovo.v1';
 
@@ -59,6 +60,7 @@ export function removeProfile(id) {
   state.profiles = state.profiles.filter((p) => p.id !== id);
   delete state.progress[id];
   if (state.currentId === id) state.currentId = null;
+  deletePhoto(id).catch(() => {});
   save();
 }
 
@@ -178,5 +180,23 @@ export function setVideoNote(id, text) {
   const trimmed = (text || '').trim();
   if (trimmed) state.videoNotes[id] = trimmed;
   else delete state.videoNotes[id];
+  save();
+}
+
+// ---------- Фото-диктор ученика ----------
+
+export function setProfilePhoto(meta) {
+  const profile = currentProfile();
+  if (!profile) return;
+  profile.photo = meta;
+  save();
+}
+
+export function clearProfilePhoto() {
+  const profile = currentProfile();
+  if (!profile) return;
+  delete profile.photo;
+  if (profile.speaker === 'photo') profile.speaker = null;
+  deletePhoto(profile.id).catch(() => {});
   save();
 }

@@ -9,7 +9,7 @@ const Filesystem = registerPlugin('Filesystem');
 const Share = registerPlugin('Share');
 
 export const APP_PACK_VERSION = 1;
-export const APP_VERSION = '0.1.4';
+export const APP_VERSION = '0.1.5';
 
 const CYR_MAP = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z',

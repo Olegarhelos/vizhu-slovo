@@ -9,7 +9,9 @@ import {
 import { createMouth, CHARACTERS } from './visemes.js';
 import { MIX } from './stimulus.js';
 import { sayWithMouth, stopSpeech } from './speech.js';
+import { PHOTO_ID, photoCharacterFor, openPhotoEditor } from './photo.js';
 import './games.js';
+import './say.js';
 import './teacher.js';
 
 const AVATARS = ['🦊', '🐼', '🐯', '🐸', '🐙', '🦉', '🐬', '🦁', '🐨', '🚀', '⚽', '🎸'];
@@ -84,11 +86,13 @@ function greeting(name, streak, today) {
   return `Привет, ${name}! Смотри на губы и угадывай, что сказали.`;
 }
 
-// Выбор диктора: пять персонажей и режим «все по очереди». Выбранный персонаж здоровается.
+// Выбор диктора: своё фото, пять персонажей и режим «все по очереди». Выбранный диктор здоровается.
 function speakerPicker(profile) {
-  const chosen = profile.speaker || CHARACTERS[0].id;
+  const photoChar = photoCharacterFor(profile);
+  const chosen = profile.speaker === PHOTO_ID && !photoChar ? CHARACTERS[0].id : (profile.speaker || CHARACTERS[0].id);
   const mouths = [];
   const buttons = [];
+  const items = [];
   const hush = () => {
     stopSpeech();
     mouths.forEach((m) => m.stop());
@@ -106,14 +110,44 @@ function speakerPicker(profile) {
       },
     }, face, h('span', {}, label));
     buttons.push(btn);
+    return btn;
   };
+
+  if (photoChar) {
+    const mouth = createMouth(photoChar);
+    mouths.push(mouth);
+    const btn = add(PHOTO_ID, mouth.el, photoChar.name, mouth);
+    const editBtn = h('button', {
+      type: 'button',
+      class: 'speaker-edit',
+      title: 'Настроить фото',
+      'aria-label': 'Настроить фото',
+      onclick: () => {
+        hush();
+        openPhotoEditor(profile, () => go('home'));
+      },
+    }, '✏️');
+    items.push(h('div', { class: 'speaker-wrap' }, btn, editBtn));
+  } else {
+    items.push(
+      h('button', {
+        type: 'button',
+        class: 'speaker-pick photo-add',
+        onclick: () => {
+          hush();
+          openPhotoEditor(profile, () => go('home'));
+        },
+      }, h('span', { class: 'pic' }, '📸'), h('span', {}, 'Своё фото')),
+    );
+  }
+
   for (const c of CHARACTERS) {
     const mouth = createMouth(c.id);
     mouths.push(mouth);
-    add(c.id, mouth.el, c.name, mouth);
+    items.push(add(c.id, mouth.el, c.name, mouth));
   }
-  add(MIX, h('span', { class: 'pic' }, '🎲'), 'Все по очереди', null);
-  return h('div', { class: 'speaker-row' }, buttons);
+  items.push(add(MIX, h('span', { class: 'pic' }, '🎲'), 'Все по очереди', null));
+  return h('div', { class: 'speaker-row' }, items);
 }
 
 screen('home', () => {
@@ -159,6 +193,11 @@ screen('home', () => {
       toNext > 0 && h('span', { class: 'muted' }, `до новой наклейки: ★ ${toNext}`)),
     h('h2', {}, 'Кто показывает слова'),
     speakerPicker(profile),
+    h('button', { class: 'game-card say-card', onclick: () => go('say') },
+      h('span', { class: 'pic' }, '🗣️'),
+      h('span', { class: 'game-text' },
+        h('b', {}, 'Скажи слово'),
+        h('small', {}, 'Нажми букву или напиши слово — твоё фото или персонаж его произнесёт'))),
     // Личный урок появляется, когда набралось достаточно слов с ошибками.
     hard.length >= HARD_MIN && [
       h('h2', {}, 'Повторение'),

@@ -209,7 +209,7 @@ p { margin: 0 0 12px; }
 .overlay { position: fixed; inset: 0; background: rgba(20, 26, 40, 0.6); display: grid; place-items: center; padding: 16px; z-index: 10; }
 .dialog { width: 100%; max-width: 440px; max-height: 100%; overflow: auto; background: var(--bg); border-radius: var(--radius); padding: 20px; }
 .dialog h2 { margin-top: 0; }
-.recbox { width: 100%; aspect-ratio: 1; background: #1d2433; border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+.recbox { position: relative; width: 100%; aspect-ratio: 1; background: #1d2433; border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
 .review { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mic-badge { font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; }
 .mic-badge.ok { color: var(--ok); }
@@ -283,4 +283,46 @@ textarea.lines { resize: vertical; line-height: 1.5; font-family: inherit; }
 .actions.left { align-items: center; }
 @media (max-width: 560px) {
   .gamebar .label { display: none; }
+}
+
+/* Фото-диктор и экран «Скажи слово» */
+.speaker-wrap { position: relative; flex: none; display: flex; }
+.speaker-edit {
+  position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; padding: 0;
+  border: 2px solid var(--line); border-radius: 50%; background: rgba(255, 255, 255, 0.94);
+  font-size: 0.8rem; display: grid; place-items: center;
+}
+.speaker-pick.photo-add { border-style: dashed; background: transparent; color: var(--muted); }
+.game-card.say-card { width: 100%; border-color: var(--primary); margin-top: 10px; }
+
+.photo-stage {
+  width: 100%; aspect-ratio: 1; background: #1d2433; border-radius: 16px; overflow: hidden;
+  border: 2px solid var(--line); margin-bottom: 10px; touch-action: none; user-select: none; cursor: grab;
+}
+.photo-stage:active { cursor: grabbing; }
+.photo-stage .face { width: 100%; height: 100%; display: block; }
+.face-guide {
+  position: absolute; left: 22%; right: 22%; top: 14%; bottom: 16%; pointer-events: none;
+  border: 2px dashed rgba(255, 255, 255, 0.65); border-radius: 50%;
+}
+.calib-row { display: grid; gap: 6px; margin-bottom: 10px; }
+.calib-row label { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.calib-row input[type="range"] { width: 100%; accent-color: var(--primary); }
+.calib-voices { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+
+.say-layout { display: grid; gap: 20px; }
+.say-now { font-size: 1.35rem; font-weight: 800; text-align: center; min-height: 1.5em; }
+.say-speakers { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.say-form { display: flex; gap: 10px; }
+.say-form .input { flex: 1; min-width: 0; }
+.say-controls h2 { margin-top: 20px; }
+.tile-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile {
+  min-width: 54px; min-height: 50px; padding: 8px 14px;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--card);
+  font-size: 1.15rem; font-weight: 700; box-shadow: 0 2px 0 var(--line);
+}
+.tile:active { transform: translateY(2px); box-shadow: none; }
+@media (min-width: 760px) {
+  .say-layout { grid-template-columns: 1fr 1fr; align-items: start; gap: 28px; }
 }
