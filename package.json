@@ -1,0 +1,22 @@
+{
+  "name": "vizhu-slovo",
+  "version": "0.1.4",
+  "private": true,
+  "description": "Прототип приложения для обучения чтению с губ",
+  "scripts": {
+    "start": "node server.js",
+    "copy-core": "node -e \"const fs = require('fs'); fs.mkdirSync('app/vendor', { recursive: true }); fs.copyFileSync('node_modules/@capacitor/core/dist/index.js','app/vendor/capacitor-core.js')\"",
+    "sync": "npm run copy-core && npx cap sync android",
+    "apk": "npm run sync && node scripts/build-apk.js"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2"
+  }
+}

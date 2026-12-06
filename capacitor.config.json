@@ -1,0 +1,8 @@
+{
+  "appId": "ru.vizhuslovo.app",
+  "appName": "Вижу слово",
+  "webDir": "app",
+  "android": {
+    "allowMixedContent": false
+  }
+}
